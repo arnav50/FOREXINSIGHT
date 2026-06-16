@@ -1,5 +1,5 @@
 # STEP 1 - Asset Context: NZD/USD
-_as of 2026-06-04 20:19 UTC | input `NZDUSD`_
+_as of 2026-06-16 16:33 UTC | input `NZDUSD`_
 
 ## 1. Asset Class
 - **FOREX** - NZD/USD (`NZDUSD=X`), base **NZD** / quote **USD**
@@ -7,19 +7,21 @@ _as of 2026-06-04 20:19 UTC | input `NZDUSD`_
 ## 2. Current Session
 - **New York**  (active: New York)
 
-## 3. Economic Calendar - high impact, next 48h  _(source: cache 6m old)_
-- :warning: **3 high-impact event(s)** for NZD, USD:
-  - `Fri 12:30 UTC` **USD** Average Hourly Earnings m/m (fc 0.3% / prev 0.2%)
-  - `Fri 12:30 UTC` **USD** Non-Farm Employment Change (fc 85K / prev 115K)
-  - `Fri 12:30 UTC` **USD** Unemployment Rate (fc 4.3% / prev 4.3%)
+## 3. Economic Calendar - high impact, next 48h  _(source: cache 20m old)_
+- :warning: **5 high-impact event(s)** for NZD, USD:
+  - `Wed 18:00 UTC` **USD** Federal Funds Rate (fc 3.75% / prev 3.75%)
+  - `Wed 18:00 UTC` **USD** FOMC Economic Projections (fc - / prev -)
+  - `Wed 18:00 UTC` **USD** FOMC Statement (fc - / prev -)
+  - `Wed 18:30 UTC` **USD** FOMC Press Conference (fc - / prev -)
+  - `Wed 22:45 UTC` **NZD** GDP q/q (fc 0.8% / prev 0.2%)
 
 ## 4. HTF Correlation
-- `DX-Y.NYB` expected **inverse**, measured 30d r=**-0.76** -> **CONFIRM**
-- `GC=F` expected **positive**, measured 30d r=**0.38** -> **CONFIRM**
-- `^GSPC` expected **positive**, measured 30d r=**0.31** -> **CONFIRM**
+- `GC=F` expected **positive**, measured 30d r=**0.46** -> **CONFIRM**
+- `^GSPC` expected **positive**, measured 30d r=**0.47** -> **CONFIRM**
+- `DX-Y.NYB` expected **inverse**, measured 30d r=**-0.73** -> **CONFIRM**
 
 ## 5. Market Regime
-- **RANGING**  (ADX14=13.4, ATR%=1.01 vs med 1.0, BBW%=3.09)
+- **RANGING**  (ADX14=16.5, ATR%=0.96 vs med 1.01, BBW%=3.48)
 
 ## DOUBLE CHECK
 - ticker: `NZDUSD=X` | feed currency: **USD**

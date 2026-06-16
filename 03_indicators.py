@@ -13,8 +13,9 @@ Usage:  python 03_indicators.py            (ticker + bias from step2_mtf.json)
         python 03_indicators.py 1d          (override analysis interval)
 Output: STEP3_INDICATORS.md + step3_indicators.json -> exit 0 only if CHECK passes.
 """
-import sys, json, time, threading
+import sys, json, time, threading, os
 import requests, pandas as pd, numpy as np
+INTRADAY = os.environ.get("FI_INTRADAY") == "1"   # intraday mode: analyse a lower TF by default
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
@@ -216,7 +217,7 @@ def main():
     ticker = s2["ticker"]; pretty = s2["pretty"]
     bias = s2["tally"]["direction"]                       # "Bullish" / "Bearish"
     bull = bias == "Bullish"
-    interval = sys.argv[1] if len(sys.argv) > 1 else "60m"
+    interval = sys.argv[1] if len(sys.argv) > 1 else ("15m" if INTRADAY else "60m")
     rng = ANALYSIS.get(interval, "60d")
     print(f"[STEP3] {pretty} ({ticker}) | Step-2 bias: {bias} | analysis TF: {interval}")
 

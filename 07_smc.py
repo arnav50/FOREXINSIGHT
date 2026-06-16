@@ -17,16 +17,21 @@ ENTRY MODEL  : (1) HTF liquidity target (2) LTF manipulation/sweep (3) CHOCH on 
 Usage:  python 07_smc.py
 Output: STEP7_SMC.md + step7_smc.json -> exit 0 only if CHECK passes.
 """
-import sys, json, time, threading
+import sys, json, time, threading, os
 import requests, pandas as pd, numpy as np
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
-TFS = [("Daily", "1d", "1y", None), ("4H", "60m", "730d", "4h"),
-       ("1H", "60m", "60d", None), ("15M", "15m", "60d", None)]
+INTRADAY = os.environ.get("FI_INTRADAY") == "1"   # intraday mode: HTF=4H/1H, manipulation+entry on 15M/5M
+TFS = ([("4H", "60m", "730d", "4h"), ("1H", "60m", "60d", None),
+        ("15M", "15m", "60d", None), ("5M", "5m", "30d", None)] if INTRADAY else
+       [("Daily", "1d", "1y", None), ("4H", "60m", "730d", "4h"),
+        ("1H", "60m", "60d", None), ("15M", "15m", "60d", None)])
 WINDOW = 80
 IMPULSE_K = 1.3
-HTF = {"Daily", "4H"}; LTF = {"1H", "15M"}; ENTRY_TF = "1H"
+HTF = {"4H", "1H"} if INTRADAY else {"Daily", "4H"}
+LTF = {"15M", "5M"} if INTRADAY else {"1H", "15M"}
+ENTRY_TF = "15M" if INTRADAY else "1H"
 
 _l = threading.local()
 def sess():

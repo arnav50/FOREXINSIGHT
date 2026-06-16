@@ -14,12 +14,14 @@ TRENDLINES        : >=3 touches to validate, angle noted, log-vs-linear reminder
 Usage:  python 05_price_action.py
 Output: STEP5_STRUCTURE.md + step5_structure.json -> exit 0 only if CHECK passes.
 """
-import sys, json, time, threading
+import sys, json, time, threading, os
 import requests, pandas as pd, numpy as np
+INTRADAY = os.environ.get("FI_INTRADAY") == "1"   # intraday mode: analyse lower timeframes
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
-TFS = [("Daily", "1d", "1y", None), ("4H", "60m", "730d", "4h"), ("1H", "60m", "60d", None)]
+TFS = ([("4H", "60m", "730d", "4h"), ("1H", "60m", "60d", None), ("15M", "15m", "60d", None)] if INTRADAY else
+       [("Daily", "1d", "1y", None), ("4H", "60m", "730d", "4h"), ("1H", "60m", "60d", None)])
 WINDOW = 70   # bars of recent geometry to analyse per TF
 
 _l = threading.local()

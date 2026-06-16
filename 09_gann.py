@@ -15,8 +15,9 @@ SEASONAL    : commodity/Gold Q1 & Q4 tendencies (informational).
 Usage:  python 09_gann.py
 Output: STEP9_GANN.md + step9_gann.json -> exit 0 only if CHECK passes.
 """
-import sys, json, time, threading, datetime as dt
+import sys, json, time, threading, datetime as dt, os
 import requests, pandas as pd, numpy as np
+INTRADAY = os.environ.get("FI_INTRADAY") == "1"   # intraday mode: anchor Gann on 1H swings
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
@@ -92,9 +93,9 @@ def main():
     cls = s8.get("asset_class", "STOCK")
     print(f"[STEP9] {pretty} ({ticker}) | class {cls} | bias {bias}")
 
-    df = ohlc(ticker, "2y", "1d")
+    df = ohlc(ticker, "60d", "60m") if INTRADAY else ohlc(ticker, "2y", "1d")
     if df is None or len(df) < 60:
-        print("[FATAL] insufficient daily data for Gann. GATE: BLOCKED"); sys.exit(2)
+        print("[FATAL] insufficient price data for Gann. GATE: BLOCKED"); sys.exit(2)
     a = atr(df); n = len(df); price = float(df["close"].iloc[-1]); now = df["date"].iloc[-1]
     seg = df.iloc[max(0, n - LOOKBACK):]
     hi_idx = int(seg["high"].idxmax()); lo_idx = int(seg["low"].idxmin())

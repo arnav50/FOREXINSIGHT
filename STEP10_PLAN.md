@@ -1,5 +1,5 @@
 # STEP 10 - Trade Plan: NZD/USD
-_Bearish | account $10000 | risk 1.0%_
+_Bullish | account $100 | risk 1.0%_
 
 ## Confluence Score
 | # | Confirmation | Scored |
@@ -18,20 +18,21 @@ _Bearish | account $10000 | risk 1.0%_
 **SCORE: 5/10** (threshold 7) -> below threshold
 
 ## Trade Plan
-- Direction: **SHORT**
-- Entry: **0.58696**
-- Stop: **0.59088** (reason: Weekly resistance) | risk/unit 0.00392
-- T1: **0.57911** (R:R 1:2.0) [2R projection]
-- T2: **0.57519** (R:R 1:3.0) [3R projection]
-- T3: **0.56735** (R:R 1:5.0) [5R projection]
-- Size: **0.25 std lots** (25,496 units) | stop 39.2 pips | $100 risk
+- Direction: **LONG**
+- Entry: **0.58428**
+- Stop: **0.58306** (reason: swing structure) | risk/unit 0.00122
+- T1: **0.58673** (R:R 1:2.0) [2R projection]
+- T2: **0.58795** (R:R 1:3.0) [3R projection]
+- T3: **0.5904** (R:R 1:5.0) [5R projection]
+- Size: **0.0082 std lots** (818 units) | stop 12.2 pips | $1.00 risk
+  - ⚠ Below typical broker minimum (0.01 lot / 1,000 units): at $100 account & 1.0% risk this size isn't tradeable at most brokers. Trade the 0.01-lot minimum (raises real risk above 1.0%) or grow the account.
 
 ## Move-Initiation Baseline (entry candle)
-- RSI 39.9 | MACD hist 0.0 | ADX 20.7 | Stoch K 22.7
+- RSI 65.5 | MACD hist 5e-05 | ADX 25.7 | Stoch K 92.3
 - price vs VWAP: None | volume vs 20avg: Nonex | candle: doji
 
 ## Invalidation (exit immediately if)
-- price closes beyond stop 0.59088
+- price closes beyond stop 0.58306
 - volume drops <0.5x average during the move
 - opposing SMC liquidity sweep forms
 - MACD and RSI both diverge against the trade

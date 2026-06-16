@@ -50,6 +50,66 @@ def badge(ok):
     if ok is False: return "<span class='badge no'>BLOCKED</span>"
     return "<span class='badge na'>—</span>"
 
+def fmt(x): return esc(x) if x is not None else "—"
+
+# ---------- trade cards -------------------------------------------------------
+def _size_line(d):
+    sz = d.get("position_sizing", {}); risk_amt = d.get("risk_amount")
+    if sz.get("type") == "FX":
+        warn = ("<br><span class='warn'>⚠ Below typical broker minimum (0.01 lot / 1,000 units) — "
+                "not tradeable at most brokers at this account/risk.</span>") if sz.get("below_broker_min") else ""
+        return (f"Trade <b>{fmt(sz.get('lots_standard'))}</b> standard lots &middot; "
+                f"stop = <b>{fmt(sz.get('stop_pips'))}</b> pips &middot; "
+                f"risking <b>${fmt(risk_amt)}</b> ({fmt(d.get('risk_pct'))}% of account){warn}")
+    return (f"Trade <b>{fmt(sz.get('qty'))}</b> units &middot; "
+            f"notional <b>${fmt(sz.get('notional'))}</b> ({fmt(sz.get('pct_of_account'))}% of account) &middot; "
+            f"risking <b>${fmt(risk_amt)}</b>")
+
+def _trade_card(a, idx, vkey, *, best=False):
+    """Render one big entry/stop/target card. `best` = a non-qualifying top pick."""
+    d = a["steps"].get("step10_plan.json") or {}; m = a["_m"]
+    direction = d.get("direction", "—"); dl = "long" if direction == "LONG" else "short"
+    arrow = "▲" if dl == "long" else "▼"
+    tgts = "".join(
+        f"<div class='tgt'><span class='lbl'>Target {j} &middot; 1:{fmt(t.get('rr'))}</span>"
+        f"<span class='val'>{fmt(t.get('price'))}</span></div>"
+        for j, t in enumerate(d.get("targets") or [], 1)) or "<div class='muted'>no targets computed</div>"
+    if best:
+        pill = f"<span class='scorepill warnpill'>BEST PICK {fmt(d.get('score'))}/10 &middot; below gate</span>"
+    else:
+        pill = f"<span class='scorepill'>QUALIFIES {fmt(d.get('score'))}/10</span>"
+    return (
+        f"<div class='tcard {dl}{' bestcard' if best else ''}'>"
+        f"<div class='tcard-h'><span class='sym'>{esc(a['symbol'])}</span>"
+        f"<span class='pretty'>{esc(m['pretty'])}</span>"
+        f"<span class='dirbadge {dl}'>{esc(direction)} {arrow}</span>{pill}</div>"
+        f"<div class='tnums'>"
+        f"<div class='tnum'><span class='lbl'>Entry</span><span class='val'>{fmt(d.get('entry'))}</span></div>"
+        f"<div class='tnum stopn'><span class='lbl'>Stop loss</span><span class='val'>{fmt(d.get('stop'))}</span>"
+        f"<span class='sub2'>{esc(d.get('stop_reason') or '')}</span></div></div>"
+        f"<div class='tgts'>{tgts}</div>"
+        f"<div class='tsize'>{_size_line(d)}</div>"
+        f"<button class='tbtn' onclick=\"showAsset('{vkey}',{idx})\">See the full 10-step analysis →</button>"
+        f"</div>")
+
+def trade_panel(assets, mode, vkey):
+    """Big, plain-language card(s) for the qualifying trade(s) at the very top.
+    If nothing qualifies, still surface the single best-scoring pair with its
+    entry/stop/targets so the user always sees the best available setup."""
+    head = f"<h3 class='sec'>★ Actionable Trade Plan{f' &middot; {esc(mode)} mode' if mode else ''}</h3>"
+    quals = [(i, a) for i, a in enumerate(assets) if a.get("qualifies")]
+    if quals:
+        cards = "".join(_trade_card(a, idx, vkey) for idx, a in quals)
+        return head + "<div class='tgrid'>" + cards + "</div>"
+    if not assets:
+        return head + "<div class='noqual'><div class='nq-x'>⊘</div><div><b>No data.</b></div></div>"
+    # nothing qualifies → assets are pre-sorted by score desc, so [0] is the best available
+    best_idx, best_a = max(enumerate(assets), key=lambda t: (t[1].get("_m", {}).get("score") or 0))
+    note = (f"<div class='noqual'><div class='nq-x'>⊘</div><div>"
+            f"<b>No setup clears the gate right now</b> (needs 7/10 confluence <b>and</b> ≥1:2 R:R). "
+            f"Below is the <b>best available {esc(mode or '')} pair</b> — treat as watch-list, not a green light.</div></div>")
+    return head + note + "<div class='tgrid'>" + _trade_card(best_a, best_idx, vkey, best=True) + "</div>"
+
 # ---------- per-step body renderers ------------------------------------------
 def render_step(num, d):
     if d is None: return "<p class='muted'>not run</p>"
@@ -171,37 +231,63 @@ table.kv,table.rows{width:100%;border-collapse:collapse;font-size:12.5px}
 .rows td{padding:5px 8px;border-bottom:1px solid #21262d}.rows tbody tr:hover{background:#1b2230}
 .muted{color:var(--mut);font-style:italic}.more{color:var(--mut);font-size:11px;padding:4px 8px}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}
+/* ---- top actionable trade-plan panel ---- */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-bottom:8px}
+.tcard{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--mut);border-radius:12px;padding:16px 18px}
+.tcard.long{border-left-color:var(--ok)}.tcard.short{border-left-color:var(--no)}
+.tcard-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.tcard-h .sym{font-size:22px;font-weight:800}.tcard-h .pretty{color:var(--mut);font-size:13px}
+.dirbadge{margin-left:auto;font-weight:800;font-size:13px;padding:4px 12px;border-radius:8px}
+.dirbadge.long{background:rgba(46,160,67,.18);color:#3fb950}.dirbadge.short{background:rgba(218,54,51,.16);color:#f85149}
+.scorepill{font-weight:700;font-size:11px;color:#3fb950;border:1px solid var(--ok);padding:4px 9px;border-radius:6px}
+.tnums{display:flex;gap:12px;margin-bottom:12px}
+.tnum{flex:1;background:#0d1117;border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+.tnum .lbl{display:block;font-size:11px;text-transform:uppercase;color:var(--mut);letter-spacing:.5px}
+.tnum .val{font-size:21px;font-weight:800}.tnum.stopn .val{color:#f85149}
+.tnum .sub2{display:block;font-size:11px;color:var(--mut);margin-top:2px}
+.tgts{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tgt{flex:1;min-width:92px;background:rgba(46,160,67,.07);border:1px solid #21372a;border-radius:8px;padding:8px 10px;text-align:center}
+.tgt .lbl{display:block;font-size:11px;color:var(--mut)}.tgt .val{font-size:16px;font-weight:700;color:#3fb950}
+.tsize{font-size:12.5px;background:#0d1117;border:1px solid var(--bd);border-radius:8px;padding:9px 12px;margin-bottom:12px}.tsize b{color:#fff}
+.tbtn{width:100%;padding:9px;border:1px solid var(--ac);background:#11203a;color:var(--ac);border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+.tbtn:hover{background:#16294a}
+.noqual{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--mut);border-radius:12px;padding:16px 18px;margin-bottom:8px}
+.noqual .nq-x{font-size:32px;color:var(--mut)}.noqual b{color:var(--tx)}
+/* ---- top-level Swing / Intraday view switcher ---- */
+.viewtabs{display:flex;gap:8px;margin:16px 0 4px}
+.viewtab{padding:10px 18px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--mut);cursor:pointer;font-size:15px;font-weight:700}
+.viewtab.active{border-color:var(--ac);color:var(--tx);background:#11203a}
+.viewtab .vb{margin-left:8px;font-size:11px;font-weight:700;color:var(--mut);background:#0d1117;border:1px solid var(--bd);border-radius:6px;padding:2px 7px}
+.viewtab.active .vb{color:#3fb950}
+.view{display:none}.view.active{display:block}
+.viewmeta{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+.bestcard{border-style:dashed}
+.warnpill{color:#d29922;border-color:#9e6a03}
+.tsize .warn{color:#d29922}
 """
 
-def main():
-    scan = load("scan_results.json")
-    if scan and scan.get("assets"):
-        assets = scan["assets"]; generated = scan.get("generated", "")
-    else:  # single-asset fallback
-        bundle = {f: load(f) for f in STEP_JSON}
-        m = asset_meta(bundle)
-        assets = [{"symbol": m["pretty"], "steps": bundle, "score": m["score"], "qualifies": m["qual"], "gates": m["gates"]}]
-        generated = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-
+def build_view(assets, mode, generated, vkey, active):
+    """Render one complete view (trade panel + overview + per-asset tabs/sections).
+    All ids/handlers are namespaced by vkey so multiple views coexist on one page."""
+    for a in assets: a["_m"] = asset_meta(a["steps"])
     # overview rows
     ov = []
     for idx, a in enumerate(assets):
-        m = asset_meta(a["steps"]); a["_m"] = m
+        m = a["_m"]
         vclass = "v-ok" if m["qual"] else "v-no"; verdict = "TRADE" if m["qual"] else "no-trade"
         sc = m["score"] if m["score"] is not None else "—"
-        ov.append(f"<tr class='clickable' onclick=\"showAsset({idx})\">"
+        ov.append(f"<tr class='clickable' onclick=\"showAsset('{vkey}',{idx})\">"
                   f"<td><b>{esc(a['symbol'])}</b> <span class='tk'>{esc(m['pretty'])}</span></td><td>{esc(m['cls'])}</td>"
                   f"<td>{esc(m['bias'])}</td><td>{esc(m['price'])}</td>"
                   f"<td class='scorecell {'g' if (m['score'] or 0)>=7 else 'r'}'>{sc}/10</td>"
                   f"<td>{m['gates']}/10</td><td class='{vclass}'>{verdict}</td></tr>")
     overview = ("<table class='overview'><thead><tr><th>Pair</th><th>Class</th><th>Bias</th><th>Price</th>"
                 "<th>Score</th><th>Gates</th><th>Verdict</th></tr></thead><tbody>" + "".join(ov) + "</tbody></table>")
-
     # tabs + per-asset sections
     tabs = []; sections = []
     for idx, a in enumerate(assets):
         m = a["_m"]; act = " active" if idx == 0 else ""
-        tabs.append(f"<button class='tab{act}' id='tab{idx}' onclick='showAsset({idx})'>{esc(a['symbol'])}"
+        tabs.append(f"<button class='tab{act}' id='tab-{vkey}-{idx}' onclick=\"showAsset('{vkey}',{idx})\">{esc(a['symbol'])}"
                     f"<span class='b {'g' if (m['score'] or 0)>=7 else 'r'}'>{m['score'] if m['score'] is not None else '—'}</span></button>")
         vclass = "ok" if m["qual"] else "no"; verdict = "TRADE QUALIFIES" if m["qual"] else "NO TRADE"
         hdr = (f"<div class='assethdr'><span class='pill'>Class <b>{esc(m['cls'])}</b></span>"
@@ -210,33 +296,79 @@ def main():
                f"<span class='pill'>Gates <b>{m['gates']}/10</b></span>"
                f"<span class='pill'>Score <b>{m['score'] if m['score'] is not None else '—'}/10</b></span>"
                f"<span class='verdict {vclass}'>{verdict}</span></div>")
-        sections.append(f"<div class='asset{act}' id='asset{idx}'>{hdr}<div class='grid'>{cards_for(a['steps'])}</div></div>")
-
+        sections.append(f"<div class='asset{act}' id='asset-{vkey}-{idx}'>{hdr}<div class='grid'>{cards_for(a['steps'])}</div></div>")
+    panel = trade_panel(assets, mode, vkey)
     nqual = sum(1 for a in assets if a.get("qualifies"))
+    meta = (f"<div class='viewmeta'><span class='pill'>Watchlist <b>{len(assets)}</b></span>"
+            f"<span class='pill'>Qualifying <b class='{'g' if nqual else ''}'>{nqual}</b></span>"
+            f"<span class='pill'>Scanned <b>{esc(generated)}</b></span></div>")
+    body = (f"{meta}{panel}"
+            f"<h3 class='sec'>Watchlist Overview (click a row / tab for detail)</h3>{overview}"
+            f"<div class='tabs'>{''.join(tabs)}</div>{''.join(sections)}")
+    return f"<div class='view{' active' if active else ''}' id='view-{vkey}'>{body}</div>", nqual
+
+
+def load_scan(path):
+    scan = load(path)
+    if scan and scan.get("assets"):
+        return scan["assets"], scan.get("generated", ""), scan.get("mode")
+    return None, None, None
+
+
+def main():
+    views = []                                                   # (vkey, label, assets, mode, generated)
+    sw_assets, sw_gen, sw_mode = load_scan("scan_results.json")
+    if sw_assets is not None:
+        views.append(("swing", "📊 Swing", sw_assets, sw_mode or "SWING", sw_gen))
+    id_assets, id_gen, id_mode = load_scan("scan_results_intraday.json")
+    if id_assets is not None:
+        views.append(("intraday", "⚡ Intraday", id_assets, id_mode or "INTRADAY", id_gen))
+    if not views:  # single-asset fallback (loose step json)
+        bundle = {f: load(f) for f in STEP_JSON}
+        m = asset_meta(bundle)
+        assets = [{"symbol": m["pretty"], "steps": bundle, "score": m["score"], "qualifies": m["qual"], "gates": m["gates"]}]
+        views.append(("swing", "📊 Scan", assets, None, dt.datetime.now().strftime("%Y-%m-%d %H:%M")))
+
+    view_html = []; view_tabs = []; total_qual = 0
+    for n, (vkey, label, assets, mode, gen) in enumerate(views):
+        html_block, nqual = build_view(assets, mode, gen, vkey, active=(n == 0))
+        total_qual += nqual
+        view_html.append(html_block)
+        view_tabs.append(f"<button class='viewtab{' active' if n==0 else ''}' id='vtab-{vkey}' "
+                         f"onclick=\"showView('{vkey}')\">{esc(label)}"
+                         f"<span class='vb'>{nqual} qual</span></button>")
+    # only show the view switcher when there's more than one view
+    switcher = f"<div class='viewtabs'>{''.join(view_tabs)}</div>" if len(views) > 1 else ""
+    modes = " + ".join(esc(v[3]) for v in views if v[3])
+
     page = f"""<!doctype html><html lang='en'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'><title>ForexInsight — Watchlist</title>
 <style>{CSS}</style></head><body>
 <div class='top'><h1>Forex<span class='tk'>Insight</span></h1>
-<span class='pill'>Watchlist <b>{len(assets)}</b></span>
-<span class='pill'>Qualifying <b class='{'g' if nqual else ''}'>{nqual}</b></span>
-<span class='pill'>Scanned <b>{esc(generated)}</b></span></div>
+{f"<span class='pill'>Mode <b>{modes}</b></span>" if modes else ""}
+<span class='pill'>Views <b>{len(views)}</b></span>
+<span class='pill'>Qualifying <b class='{'g' if total_qual else ''}'>{total_qual}</b></span></div>
 <div class='wrap'>
-<h3 class='sec'>Watchlist Overview (click a row / tab for detail)</h3>
-{overview}
-<div class='tabs'>{''.join(tabs)}</div>
-{''.join(sections)}
+{switcher}
+{''.join(view_html)}
 </div>
 <footer>Generated {dt.datetime.now().strftime('%Y-%m-%d %H:%M')} · real market data · 10-step institutional pipeline · gates enforced at synthesis</footer>
 <script>
-function showAsset(i){{
-  document.querySelectorAll('.asset').forEach((e,j)=>e.classList.toggle('active',j===i));
-  document.querySelectorAll('.tab').forEach((e,j)=>e.classList.toggle('active',j===i));
+function showView(v){{
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+v));
+  document.querySelectorAll('.viewtab').forEach(e=>e.classList.toggle('active',e.id==='vtab-'+v));
+  window.scrollTo({{top:0,behavior:'smooth'}});
+}}
+function showAsset(v,i){{
+  const root=document.getElementById('view-'+v);
+  root.querySelectorAll('.asset').forEach((e,j)=>e.classList.toggle('active',j===i));
+  root.querySelectorAll('.tab').forEach((e,j)=>e.classList.toggle('active',j===i));
   window.scrollTo({{top:0,behavior:'smooth'}});
 }}
 </script></body></html>"""
 
     with open("forexinsight_dashboard.html", "w", encoding="utf-8") as fh: fh.write(page)
-    print(f"[OK] dashboard built: {len(assets)} asset(s), {nqual} qualifying ({len(page)//1024} KB)")
+    print(f"[OK] dashboard built: {len(views)} view(s), {total_qual} qualifying ({len(page)//1024} KB)")
     if "--open" in sys.argv:
         webbrowser.open("file://" + os.path.abspath("forexinsight_dashboard.html")); print("[OK] opened browser")
 
