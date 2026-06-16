@@ -9,8 +9,9 @@ invalidation conditions, and the 5-point pre-order double-check.
 Usage:  python 10_synthesis.py [account_size=10000] [risk_pct=1]
 Output: STEP10_PLAN.md + step10_plan.json -> exit 0 only if the setup qualifies.
 """
-import sys, json, time, threading, datetime as dt
+import sys, json, time, threading, datetime as dt, os
 import requests, pandas as pd, numpy as np
+INTRADAY = os.environ.get("FI_INTRADAY") == "1"   # intraday mode: 15M entry candle, 1H-ATR-scaled risk
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
@@ -39,6 +40,11 @@ def ohlc(ticker, rng, interval):
 def load(name):
     try: return json.load(open(name))
     except Exception: return {}
+
+def atr_of(df, n=14):
+    h, l, c = df["high"], df["low"], df["close"]
+    tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
+    return float(tr.ewm(alpha=1/n, adjust=False).mean().iloc[-1])
 
 # ---------- entry-candle indicator baseline ----------------------------------
 def ema(s, n): return s.ewm(span=n, adjust=False).mean()
@@ -94,8 +100,8 @@ def levels_from(s2, s8, s9, s5):
 
 # ---------- main --------------------------------------------------------------
 def main():
-    account = float(sys.argv[1]) if len(sys.argv) > 1 else 10000.0
-    risk_pct = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
+    account = float(sys.argv[1]) if len(sys.argv) > 1 else float(os.environ.get("FI_ACCOUNT", 10000.0))
+    risk_pct = float(sys.argv[2]) if len(sys.argv) > 2 else float(os.environ.get("FI_RISK_PCT", 1.0))
     s1, s2, s3 = load("step1_context.json"), load("step2_mtf.json"), load("step3_indicators.json")
     s4, s5, s6 = load("step4_candles.json"), load("step5_structure.json"), load("step6_zones.json")
     s7, s8, s9 = load("step7_smc.json"), load("step8_vcp.json"), load("step9_gann.json")
@@ -117,23 +123,28 @@ def main():
         print(f"[WARN] ignoring stale/mismatched step json(s): {', '.join(stale)} (primary {ticker})")
 
     # ---- live entry candle + ATR ----
-    df1h = ohlc(ticker, "60d", "60m") if ticker else None
+    # swing: entry candle = 1H, risk scaled to the DAILY ATR.  intraday: entry candle = 15M,
+    # risk scaled to the 1H ATR so stops/targets stay intraday-sized (not daily-wide).
+    entry_int = "15m" if INTRADAY else "60m"
+    df1h = ohlc(ticker, "60d", entry_int) if ticker else None
     daily_atr = float(s2.get("daily_atr") or 0) or (None)
     if df1h is None or len(df1h) < 30:
         print("[FATAL] cannot fetch entry-TF data. GATE: BLOCKED"); sys.exit(2)
     entry = float(df1h["close"].iloc[-1])
     base = baseline(df1h)
     if not daily_atr:
-        h, l, c = df1h["high"], df1h["low"], df1h["close"]
-        tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
-        daily_atr = float(tr.ewm(alpha=1/14, adjust=False).mean().iloc[-1]) * 3
+        daily_atr = atr_of(df1h) * (12 if INTRADAY else 3)   # rough daily proxy from the entry TF
     atrv = daily_atr
+    if INTRADAY:                                              # use the 1H ATR as the intraday risk unit
+        df_h1 = ohlc(ticker, "60d", "60m")
+        atrv = atr_of(df_h1) if (df_h1 is not None and len(df_h1) > 20) else daily_atr / 3.0
 
     # ---- confluence scoring (1 pt each) ----
+    htf_set = ("Daily", "4H", "1H") if INTRADAY else ("Monthly", "Weekly", "Daily")
     def htf_aligned():
         tally = s2.get("tally", {}); direction = tally.get("direction");
         if not direction: return False
-        cnt = sum(1 for r in s2.get("timeframes", []) if r.get("tf") in ("Monthly", "Weekly", "Daily")
+        cnt = sum(1 for r in s2.get("timeframes", []) if r.get("tf") in htf_set
                   and r.get("trend") == direction)
         return cnt >= 2
     def fresh_zone_4():
@@ -225,8 +236,11 @@ def main():
             pv_usd = (pv_quote / rate) if rate else pv_quote
         pips = risk_per_unit / pip
         lots = risk_amount / (pips * pv_usd) if pips and pv_usd else 0
+        units = int(round(lots * 100000))
+        min_lot = 0.01                                           # typical broker micro-lot floor (1,000 units)
         sizing = {"type": "FX", "stop_pips": round(pips, 1), "pip_value_per_std_lot_usd": round(pv_usd, 2),
-                  "lots_standard": round(lots, 2), "units": int(round(lots * 100000))}
+                  "lots_standard": round(lots, 4), "units": units,
+                  "below_broker_min": (0 < lots < min_lot)}
     else:
         shares = risk_amount / risk_per_unit if risk_per_unit else 0
         notional = shares * entry
@@ -293,7 +307,9 @@ def main():
     for i, t in enumerate(targets, 1):
         L.append(f"- T{i}: **{t['price']}** (R:R 1:{t['rr']}) [{t['basis']}]")
     if sizing.get("type") == "FX":
-        L.append(f"- Size: **{sizing['lots_standard']} std lots** ({sizing['units']:,} units) | stop {sizing['stop_pips']} pips | ${risk_amount:.0f} risk")
+        L.append(f"- Size: **{sizing['lots_standard']} std lots** ({sizing['units']:,} units) | stop {sizing['stop_pips']} pips | ${risk_amount:.2f} risk")
+        if sizing.get("below_broker_min"):
+            L.append(f"  - ⚠ Below typical broker minimum (0.01 lot / 1,000 units): at ${account:.0f} account & {risk_pct}% risk this size isn't tradeable at most brokers. Trade the 0.01-lot minimum (raises real risk above {risk_pct}%) or grow the account.")
     else:
         L.append(f"- Size: **{sizing['qty']} units** (notional {sizing['notional']}, {sizing['pct_of_account']}% of account) | ${risk_amount:.0f} risk")
     L.append("\n## Move-Initiation Baseline (entry candle)")

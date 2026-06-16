@@ -12,13 +12,16 @@ confluence with the Step-2/3 directional bias.
 Usage:  python 04_candlesticks.py
 Output: STEP4_CANDLES.md + step4_candles.json -> exit 0 only if CHECK passes.
 """
-import sys, json, time, threading
+import sys, json, time, threading, os
 import requests, pandas as pd, numpy as np
+INTRADAY = os.environ.get("FI_INTRADAY") == "1"   # intraday mode: scan lower timeframes
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
-SCAN = [("Daily", "1d", "1y", None), ("4H", "60m", "730d", "4h"),
-        ("1H", "60m", "60d", None), ("15M", "15m", "60d", None)]
+SCAN = ([("4H", "60m", "730d", "4h"), ("1H", "60m", "60d", None),
+         ("15M", "15m", "60d", None), ("5M", "5m", "30d", None)] if INTRADAY else
+        [("Daily", "1d", "1y", None), ("4H", "60m", "730d", "4h"),
+         ("1H", "60m", "60d", None), ("15M", "15m", "60d", None)])
 WIN = 6  # only patterns whose final candle is within the last WIN bars are actionable
 
 _l = threading.local()

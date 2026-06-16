@@ -17,15 +17,20 @@ Usage:  python 02_mtf_trend.py            (uses ticker from step1_context.json)
         python 02_mtf_trend.py EURUSD     (override)
 Output: STEP2_MTF.md + step2_mtf.json  ->  exit 0 only if both checks pass.
 """
-import sys, json, time, threading, datetime as dt
+import sys, json, time, threading, datetime as dt, os
 import requests, pandas as pd, numpy as np
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
+INTRADAY = os.environ.get("FI_INTRADAY") == "1"   # intraday mode: shift the TF ladder down a notch
 # (label, yahoo interval, range, resample_rule)  4H is resampled from 60m (Yahoo has no native 4h)
-TFS = [("Monthly", "1mo", "10y", None), ("Weekly", "1wk", "5y", None),
-       ("Daily", "1d", "2y", None),    ("4H", "60m", "730d", "4h"),
-       ("1H", "60m", "60d", None),     ("15M", "15m", "60d", None)]
+# Swing ladder = Monthly..15M (bias from HTF).  Intraday ladder = Daily..5M (bias from Daily/4H, trigger 15M/5M).
+TFS = ([("Daily", "1d", "2y", None),  ("4H", "60m", "730d", "4h"),
+        ("1H", "60m", "60d", None),   ("30M", "30m", "60d", None),
+        ("15M", "15m", "60d", None),  ("5M", "5m", "30d", None)] if INTRADAY else
+       [("Monthly", "1mo", "10y", None), ("Weekly", "1wk", "5y", None),
+        ("Daily", "1d", "2y", None),    ("4H", "60m", "730d", "4h"),
+        ("1H", "60m", "60d", None),     ("15M", "15m", "60d", None)])
 
 _l = threading.local()
 def sess():
@@ -156,7 +161,7 @@ def analyse(label, df, daily_atr):
 # ---------- confluence (CHECK 2) ---------------------------------------------
 def confluence(rows, price, atr_band):
     """Cluster all S/R levels across TFs; a zone needs levels from >=2 TFs. Price 'near' if within 1 ATR."""
-    W = {"Monthly": 3, "Weekly": 3, "Daily": 2, "4H": 1.5, "1H": 1, "15M": 0.5}
+    W = {"Monthly": 3, "Weekly": 3, "Daily": 2, "4H": 1.5, "1H": 1, "30M": 0.8, "15M": 0.5, "5M": 0.3}
     pts = []
     for r in rows:
         for lv in (r.get("support"), r.get("resistance"), r.get("event_level")):

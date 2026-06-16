@@ -15,8 +15,9 @@ RISK      : stop below the lowest point of the last contraction.
 Usage:  python 08_vcp.py
 Output: STEP8_VCP.md + step8_vcp.json -> exit 0 only if CHECK passes.
 """
-import sys, json, time, threading
+import sys, json, time, threading, os
 import requests, pandas as pd, numpy as np
+INTRADAY = os.environ.get("FI_INTRADAY") == "1"   # intraday mode: build the VCP base on 15m bars
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"
 HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]
@@ -225,10 +226,10 @@ def main():
     cls = infer_cls(ticker, s1)
     print(f"[STEP8] {pretty} ({ticker}) | class {cls} | bias {bias}")
 
-    rng = "2y" if cls == "STOCK" else "2y"
-    df = ohlc(ticker, rng, "1d")
+    rng, base_int = ("60d", "15m") if INTRADAY else ("2y", "1d")
+    df = ohlc(ticker, rng, base_int)
     if df is None or len(df) < 60:
-        print("[FATAL] insufficient daily data for VCP. GATE: BLOCKED"); sys.exit(2)
+        print(f"[FATAL] insufficient {base_int} data for VCP. GATE: BLOCKED"); sys.exit(2)
     struct_levels = []
     for z in s2.get("confluence_zones", []): struct_levels.append(float(z["level"]))
     for r in s2.get("timeframes", []):
