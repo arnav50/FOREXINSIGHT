@@ -52,6 +52,13 @@ def badge(ok):
 
 def fmt(x): return esc(x) if x is not None else "—"
 
+def _pip_size(tkr):
+    """Pip size for live proximity/alerts. FX only; metals/indices show raw price."""
+    if not tkr: return None
+    if tkr.endswith("JPY=X"): return 0.01
+    if tkr.endswith("=X"):    return 0.0001
+    return None
+
 # ---------- trade cards -------------------------------------------------------
 def _size_line(d):
     sz = d.get("position_sizing", {}); risk_amt = d.get("risk_amount")
@@ -78,6 +85,16 @@ def _trade_card(a, idx, vkey, *, best=False):
         pill = f"<span class='scorepill warnpill'>BEST PICK {fmt(d.get('score'))}/10 &middot; below gate</span>"
     else:
         pill = f"<span class='scorepill'>QUALIFIES {fmt(d.get('score'))}/10</span>"
+    tkr = d.get("ticker") or ""
+    pip = _pip_size(tkr)
+    tgt_prices = ",".join(str(t.get("price")) for t in (d.get("targets") or []) if t.get("price") is not None)
+    live_row = (
+        f"<div class='tliverow' data-tkr='{esc(tkr)}' data-entry='{fmt(d.get('entry'))}' "
+        f"data-stop='{fmt(d.get('stop'))}' data-dir='{esc(direction)}' data-tgts='{esc(tgt_prices)}' "
+        f"data-pip='{pip if pip else ''}'>"
+        f"<span class='tlivetag'>● LIVE</span><span class='tlivepx'>—</span>"
+        f"<span class='tliveprox muted'></span>"
+        f"<span class='tlivealert al-wait'>waiting for feed…</span></div>")
     return (
         f"<div class='tcard {dl}{' bestcard' if best else ''}'>"
         f"<div class='tcard-h'><span class='sym'>{esc(a['symbol'])}</span>"
@@ -87,6 +104,7 @@ def _trade_card(a, idx, vkey, *, best=False):
         f"<div class='tnum'><span class='lbl'>Entry</span><span class='val'>{fmt(d.get('entry'))}</span></div>"
         f"<div class='tnum stopn'><span class='lbl'>Stop loss</span><span class='val'>{fmt(d.get('stop'))}</span>"
         f"<span class='sub2'>{esc(d.get('stop_reason') or '')}</span></div></div>"
+        f"{live_row}"
         f"<div class='tgts'>{tgts}</div>"
         f"<div class='tsize'>{_size_line(d)}</div>"
         f"<button class='tbtn' onclick=\"showAsset('{vkey}',{idx})\">See the full 10-step analysis →</button>"
@@ -264,6 +282,28 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:24px}
 .bestcard{border-style:dashed}
 .warnpill{color:#d29922;border-color:#9e6a03}
 .tsize .warn{color:#d29922}
+/* ---- live WebSocket bridge UI ---- */
+.livebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 24px;font-size:12.5px;
+  border-bottom:1px solid var(--bd);background:#10151d}
+.livebar .dot{font-size:11px}
+.livebar.off{color:var(--mut)}.livebar.off .dot{color:#8b949e}
+.livebar.on{color:var(--tx)}.livebar.on .dot{color:#3fb950;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+#livetick{color:var(--mut)}#liveana{margin-left:auto;color:#d29922}
+.pxlive{transition:background .3s}
+.pxlive.tickup{background:rgba(46,160,67,.18)}.pxlive.tickdn{background:rgba(218,54,51,.16)}
+.pxlive .pxval{font-variant-numeric:tabular-nums}
+.pxchg{margin-left:6px;font-size:11px}.pxchg.up{color:#3fb950}.pxchg.down{color:#f85149}
+.tliverow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#0d1117;border:1px solid var(--bd);
+  border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12.5px}
+.tlivetag{font-size:10px;font-weight:800;color:#3fb950;letter-spacing:.5px}
+.tlivepx{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.tliveprox{color:var(--mut)}
+.tlivealert{margin-left:auto;font-weight:700;padding:3px 9px;border-radius:6px;font-size:11px}
+.al-wait{color:var(--mut);background:#161b22}
+.al-entry{color:#58a6ff;background:rgba(88,166,255,.14)}
+.al-tgt{color:#3fb950;background:rgba(46,160,67,.16)}
+.al-stop{color:#f85149;background:rgba(218,54,51,.16)}
 """
 
 def build_view(assets, mode, generated, vkey, active):
@@ -276,9 +316,12 @@ def build_view(assets, mode, generated, vkey, active):
         m = a["_m"]
         vclass = "v-ok" if m["qual"] else "v-no"; verdict = "TRADE" if m["qual"] else "no-trade"
         sc = m["score"] if m["score"] is not None else "—"
+        tkr = (a["steps"].get("step10_plan.json") or {}).get("ticker") or ""
         ov.append(f"<tr class='clickable' onclick=\"showAsset('{vkey}',{idx})\">"
                   f"<td><b>{esc(a['symbol'])}</b> <span class='tk'>{esc(m['pretty'])}</span></td><td>{esc(m['cls'])}</td>"
-                  f"<td>{esc(m['bias'])}</td><td>{esc(m['price'])}</td>"
+                  f"<td>{esc(m['bias'])}</td>"
+                  f"<td class='pxlive' data-tkr='{esc(tkr)}'><span class='pxval'>{esc(m['price'])}</span>"
+                  f"<span class='pxchg'></span></td>"
                   f"<td class='scorecell {'g' if (m['score'] or 0)>=7 else 'r'}'>{sc}/10</td>"
                   f"<td>{m['gates']}/10</td><td class='{vclass}'>{verdict}</td></tr>")
     overview = ("<table class='overview'><thead><tr><th>Pair</th><th>Class</th><th>Bias</th><th>Price</th>"
@@ -348,6 +391,9 @@ def main():
 {f"<span class='pill'>Mode <b>{modes}</b></span>" if modes else ""}
 <span class='pill'>Views <b>{len(views)}</b></span>
 <span class='pill'>Qualifying <b class='{'g' if total_qual else ''}'>{total_qual}</b></span></div>
+<div id='livebar' class='livebar off'><span class='dot'>●</span>
+<span id='livestate'>live feed offline — run <b>py -3.10 live_server.py</b> for real-time updates</span>
+<span id='livetick'></span><span id='liveana'></span></div>
 <div class='wrap'>
 {switcher}
 {''.join(view_html)}
@@ -357,14 +403,84 @@ def main():
 function showView(v){{
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('active',e.id==='view-'+v));
   document.querySelectorAll('.viewtab').forEach(e=>e.classList.toggle('active',e.id==='vtab-'+v));
-  window.scrollTo({{top:0,behavior:'smooth'}});
+  window.scrollTo({{top:0,behavior:'smooth'}}); saveState();
 }}
 function showAsset(v,i){{
   const root=document.getElementById('view-'+v);
   root.querySelectorAll('.asset').forEach((e,j)=>e.classList.toggle('active',j===i));
   root.querySelectorAll('.tab').forEach((e,j)=>e.classList.toggle('active',j===i));
-  window.scrollTo({{top:0,behavior:'smooth'}});
+  window.scrollTo({{top:0,behavior:'smooth'}}); saveState();
 }}
+/* ---------- live WebSocket client (connects to local bridge) ---------- */
+const WS_URL='ws://localhost:8765';
+let ws=null, lastPx={{}};
+function fmtNum(x){{ if(x==null||isNaN(x)) return '—';
+  return x>=1000? x.toFixed(2) : x>=100? x.toFixed(3) : x.toFixed(5); }}
+function setBar(txt,cls){{ const b=document.getElementById('livebar'); if(!b) return;
+  b.className='livebar '+cls; document.getElementById('livestate').innerHTML=txt; }}
+function connect(){{
+  try{{ ws=new WebSocket(WS_URL); }}catch(e){{ return; }}
+  ws.onopen=()=>setBar('LIVE — streaming from Yahoo via local bridge','on');
+  ws.onclose=()=>{{ setBar('reconnecting to live bridge…','off'); setTimeout(connect,2500); }};
+  ws.onerror=()=>{{ try{{ws.close();}}catch(e){{}} }};
+  ws.onmessage=(ev)=>{{ let m; try{{m=JSON.parse(ev.data);}}catch(e){{return;}} handle(m); }};
+}}
+function handle(m){{
+  if(m.type==='tick') onTick(m);
+  else if(m.type==='rebuilt') onRebuilt(m);
+  else if(m.type==='status') document.getElementById('liveana').textContent=m.text||'';
+}}
+function onTick(m){{
+  const id=m.id, px=m.price; if(px==null) return;
+  const prev=lastPx[id]; lastPx[id]=px;
+  const dir= prev==null?0:(px>prev?1:(px<prev?-1:0));
+  document.querySelectorAll('.pxlive').forEach(td=>{{
+    if(td.getAttribute('data-tkr')!==id) return;
+    const v=td.querySelector('.pxval'); if(v) v.textContent=fmtNum(px);
+    const c=td.querySelector('.pxchg');
+    if(c && m.changePct!=null){{ c.textContent=(m.changePct>=0?'+':'')+m.changePct.toFixed(2)+'%';
+      c.className='pxchg '+(m.changePct>=0?'up':'down'); }}
+    td.classList.remove('tickup','tickdn'); if(dir>0) td.classList.add('tickup'); else if(dir<0) td.classList.add('tickdn');
+  }});
+  document.querySelectorAll('.tliverow').forEach(row=>{{ if(row.getAttribute('data-tkr')===id) updateProx(row,px); }});
+  const t=m.time?new Date(m.time):new Date();
+  document.getElementById('livetick').textContent='· last: '+id+' '+fmtNum(px)+' @ '+t.toLocaleTimeString();
+}}
+function updateProx(row,px){{
+  const entry=parseFloat(row.dataset.entry), stop=parseFloat(row.dataset.stop), dir=row.dataset.dir;
+  const pip=row.dataset.pip? parseFloat(row.dataset.pip):null;
+  const tgts=(row.dataset.tgts||'').split(',').filter(x=>x).map(Number);
+  const pxEl=row.querySelector('.tlivepx'); if(pxEl) pxEl.textContent=fmtNum(px);
+  const d=(a,b)=> pip? (Math.abs(a-b)/pip).toFixed(1)+' pips' : Math.abs(a-b).toPrecision(4);
+  const prox=row.querySelector('.tliveprox');
+  if(prox && !isNaN(entry) && !isNaN(stop)) prox.textContent='Δ entry '+d(px,entry)+'  ·  Δ stop '+d(px,stop);
+  const al=row.querySelector('.tlivealert'); if(!al) return;
+  const long=dir==='LONG';
+  let txt='… waiting for entry', cls='al-wait';
+  if(!isNaN(stop) && ((long&&px<=stop)||(!long&&px>=stop))){{ txt='⛔ STOP HIT'; cls='al-stop'; }}
+  else{{ let hit=-1; tgts.forEach((tp,i)=>{{ if((long&&px>=tp)||(!long&&px<=tp)) hit=i; }});
+    if(hit>=0){{ txt='🎯 TARGET '+(hit+1)+' HIT'; cls='al-tgt'; }}
+    else if(!isNaN(entry) && ((long&&px>=entry)||(!long&&px<=entry))){{ txt='▶ ENTRY TRIGGERED'; cls='al-entry'; }}
+  }}
+  al.textContent=txt; al.className='tlivealert '+cls;
+}}
+function onRebuilt(m){{
+  document.getElementById('liveana').textContent='🔄 re-analysis complete '+(m.generated||'')+' — reloading…';
+  saveState(); setTimeout(()=>location.reload(),900);
+}}
+function saveState(){{ try{{
+  const av=[...document.querySelectorAll('.view')].find(v=>v.classList.contains('active'));
+  const st={{view:av?av.id.replace('view-',''):null, tabs:{{}}}};
+  document.querySelectorAll('.view').forEach(v=>{{ const vk=v.id.replace('view-','');
+    st.tabs[vk]=[...v.querySelectorAll('.asset')].findIndex(x=>x.classList.contains('active')); }});
+  localStorage.setItem('fi_live_state',JSON.stringify(st));
+}}catch(e){{}} }}
+function restoreState(){{ try{{
+  const st=JSON.parse(localStorage.getItem('fi_live_state')||'{{}}');
+  if(st.view && document.getElementById('view-'+st.view)) showView(st.view);
+  if(st.tabs) Object.entries(st.tabs).forEach(([vk,i])=>{{ if(i>=0 && document.getElementById('view-'+vk)) showAsset(vk,i); }});
+}}catch(e){{}} }}
+restoreState(); connect();
 </script></body></html>"""
 
     with open("forexinsight_dashboard.html", "w", encoding="utf-8") as fh: fh.write(page)
