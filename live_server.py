@@ -164,7 +164,7 @@ async def main():
     argv = sys.argv[1:]
     no_open = "--no-open" in argv
     no_re   = "--no-reanalyze" in argv
-    port, min_interval, account, risk = 8765, 30.0, "100", "1"
+    port, min_interval, account, risk = int(os.environ.get("PORT", 8765)), 30.0, "100", "1"
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -182,8 +182,11 @@ async def main():
         webbrowser.open("file://" + os.path.abspath("forexinsight_dashboard.html"))
         print("[live] opened dashboard")
 
-    await websockets.serve(register, "localhost", port)
-    print(f"[live] WebSocket bridge listening on ws://localhost:{port}")
+    # Bind 0.0.0.0 so cloud hosts (Render, etc.) can detect/route the open port.
+    # Locally this still accepts ws://localhost:PORT connections.
+    host = os.environ.get("HOST", "0.0.0.0")
+    await websockets.serve(register, host, port)
+    print(f"[live] WebSocket bridge listening on {host}:{port}")
     print(f"[live] re-analysis: {'OFF' if no_re else f'every >= {min_interval:.0f}s (account=${account} risk={risk}%)'}")
     print("[live] Ctrl+C to stop.")
 

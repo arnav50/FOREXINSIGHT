@@ -1,0 +1,15 @@
+# Render blueprint for the ForexInsight live WebSocket backend.
+# Deploy: push this repo to GitHub, then in Render → "New +" → "Blueprint" and pick this repo.
+services:
+  - type: web
+    name: forexinsight-live
+    runtime: python
+    plan: free            # free tier: 512 MB RAM, spins down when idle. Bump to "starter" for reliability.
+    buildCommand: pip install -r requirements.txt
+    # --no-open: never launch a browser on the server.
+    # --no-reanalyze: on the free tier the full pandas re-scan can OOM/timeout;
+    #   drop this flag (or move to a paid plan) once you want the background re-analysis loop.
+    startCommand: python live_server.py --no-open --no-reanalyze
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.10.14"
