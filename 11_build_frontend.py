@@ -412,7 +412,7 @@ function showAsset(v,i){{
   window.scrollTo({{top:0,behavior:'smooth'}}); saveState();
 }}
 /* ---------- live WebSocket client (connects to local bridge) ---------- */
-const WS_URL=(new URLSearchParams(location.search).get('ws'))||localStorage.getItem('fi_ws')||'ws://localhost:8765';
+const WS_URL=(new URLSearchParams(location.search).get('ws'))||localStorage.getItem('fi_ws')||'wss://forexinsight.onrender.com';
 let ws=null, lastPx={{}};
 function fmtNum(x){{ if(x==null||isNaN(x)) return '—';
   return x>=1000? x.toFixed(2) : x>=100? x.toFixed(3) : x.toFixed(5); }}
