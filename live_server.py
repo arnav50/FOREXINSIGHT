@@ -26,11 +26,20 @@ Notes:
 - The dashboard connects to ws://localhost:PORT on its own. If this server isn't running,
   the dashboard still opens as a normal static file (it just shows the last baked scan).
 """
-import asyncio, base64, json, os, struct, sys, webbrowser, datetime as dt
+import asyncio, base64, http, json, logging, os, struct, sys, webbrowser, datetime as dt
 import websockets
+from websockets.datastructures import Headers
+from websockets.http11 import Response
+
+# Render (and its port scanner / health checks) fire plain HTTP + bare TCP probes at
+# this port. A WebSocket-only server rejects each one from deep inside the handshake and
+# dumps a full traceback. We answer HTTP probes ourselves (see process_request) and quiet
+# the residual handshake noise (empty TCP connects, HEAD probes that error before we see them).
+logging.getLogger("websockets.server").setLevel(logging.CRITICAL)
 
 YF_WS   = "wss://streamer.finance.yahoo.com/?version=2"
 DEFAULT = ["EURUSD", "GBPJPY", "XAUUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD"]
+DASHBOARD_FILE = "forexinsight_dashboard.html"
 CLIENTS = set()
 
 # ---------- minimal protobuf decoder for Yahoo's PricingData -----------------
@@ -72,6 +81,33 @@ def parse_tick(payload_b64):
         z = _zz(t); tms = z if z > 1e12 else z * 1000                 # normalise to ms
     return {"type": "tick", "id": idstr, "price": _f32(d.get(2)),
             "change": _f32(d.get(12)), "changePct": _f32(d.get(8)), "time": tms}
+
+# ---------- HTTP on the same port (dashboard + health check) -----------------
+# Render is an HTTP web service: it health-checks the port and routes browser traffic
+# to it. We serve BOTH here — a plain HTTP GET gets the freshly-rebuilt dashboard (so
+# `location.reload()` after a re-analysis picks up updated gates), a real WebSocket
+# upgrade falls through to the WS handshake below.
+def _http_response(status, body, content_type="text/plain; charset=utf-8"):
+    if isinstance(body, str): body = body.encode("utf-8")
+    headers = Headers()
+    headers["Content-Type"]  = content_type
+    headers["Content-Length"] = str(len(body))
+    headers["Cache-Control"]  = "no-store"   # always hand back the latest rebuild
+    return Response(status, http.HTTPStatus(status).phrase, headers, body)
+
+def process_request(connection, request):
+    # Let genuine WebSocket upgrades through to the WS handshake (register()).
+    if (request.headers.get("Upgrade") or "").lower() == "websocket":
+        return None
+    path = request.path.split("?", 1)[0]
+    if path in ("/healthz", "/health"):
+        return _http_response(200, "ok")
+    # Any other plain HTTP GET → serve the current dashboard (rebuilt each analysis loop).
+    try:
+        with open(DASHBOARD_FILE, "rb") as fh:
+            return _http_response(200, fh.read(), "text/html; charset=utf-8")
+    except FileNotFoundError:
+        return _http_response(200, "ForexInsight live bridge up — dashboard not built yet.")
 
 # ---------- local WebSocket server (browser side) ----------------------------
 async def register(ws):
@@ -185,8 +221,8 @@ async def main():
     # Bind 0.0.0.0 so cloud hosts (Render, etc.) can detect/route the open port.
     # Locally this still accepts ws://localhost:PORT connections.
     host = os.environ.get("HOST", "0.0.0.0")
-    await websockets.serve(register, host, port)
-    print(f"[live] WebSocket bridge listening on {host}:{port}")
+    await websockets.serve(register, host, port, process_request=process_request)
+    print(f"[live] WebSocket + HTTP bridge listening on {host}:{port}")
     print(f"[live] re-analysis: {'OFF' if no_re else f'every >= {min_interval:.0f}s (account=${account} risk={risk}%)'}")
     print("[live] Ctrl+C to stop.")
 

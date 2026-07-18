@@ -1,39 +1,38 @@
 # STEP 6 - Supply & Demand Zones: NZD/USD
-_bias **Bullish** | price 0.5842827558517456_
+_bias **Bullish** | price 0.5844877362251282_
 
 ## Zones (sorted by score)
 | TF | Type | Range | State | Score | FVG | Sweep | MajorLvl | Aligned | Dist(ATR) | Approaching |
 |----|------|-------|-------|:-----:|:---:|:-----:|:--------:|:-------:|:---------:|:-----------:|
-| 15M | Demand | 0.58319-0.58329 | Fresh | **4** | Y | - | - | Y | 3.44 | - |
-| 4H | Demand | 0.5775-0.5781 | Fresh | **4** | Y | - | - | Y | 3.95 | - |
-| 15M | Demand | 0.58272-0.58272 | Fresh | **4** | Y | - | - | Y | 5.18 | - |
-| 15M | Demand | 0.58211-0.58214 | Fresh | **4** | Y | - | - | Y | 7.14 | - |
-| 1H | Demand | 0.5775-0.57777 | Fresh | **4** | Y | - | - | Y | 9.89 | - |
-| 15M | Demand | 0.58008-0.58008 | Fresh | **4** | Y | - | - | Y | 13.89 | - |
-| 4H | Supply | 0.5881-0.5881 | Fresh | **3** | Y | - | - | - | 2.33 | - |
-| 1H | Supply | 0.58599-0.58599 | Fresh | **3** | Y | - | - | - | 2.55 | - |
-| 4H | Supply | 0.59018-0.59018 | Fresh | **3** | Y | - | - | - | 3.59 | - |
-| 15M | Demand | 0.58289-0.58289 | Fresh | **3** | - | - | - | Y | 4.62 | - |
-| 4H | Supply | 0.59577-0.59577 | Fresh | **3** | Y | - | - | - | 7.0 | - |
-| 4H | Demand | 0.57998-0.58028 | Mitigated | **2** | Y | - | - | Y | 2.53 | - |
-| 1H | Demand | 0.58238-0.58238 | Mitigated | **2** | Y | - | - | Y | 2.84 | - |
-| 15M | Supply | 0.58292-0.58292 | Mitigated | **1** | Y | - | - | - | 4.5 | - |
-| 15M | Supply | 0.58231-0.58241 | Mitigated | **1** | Y | - | - | - | 6.36 | - |
-| 15M | Supply | 0.58129-0.58129 | Mitigated | **1** | Y | - | - | - | 9.88 | - |
-| 15M | Supply | 0.58042-0.58042 | Mitigated | **1** | Y | - | - | - | 12.78 | - |
-| 1H | Supply | 0.58569-0.58586 | Tested once | **0** | - | - | - | - | 2.22 | - |
+| 1H | Demand | 0.58285-0.58292 | Fresh | **4** | Y | - | - | Y | 2.85 | - |
+| 1H | Demand | 0.58194-0.58228 | Fresh | **4** | Y | - | - | Y | 4.24 | - |
+| 4H | Demand | 0.57607-0.57647 | Fresh | **4** | Y | - | - | Y | 5.84 | - |
+| 4H | Demand | 0.57376-0.57376 | Fresh | **4** | Y | - | - | Y | 7.62 | - |
+| 4H | Demand | 0.5685-0.56854 | Fresh | **4** | Y | - | - | Y | 11.34 | - |
+| 4H | Demand | 0.5676-0.56773 | Fresh | **4** | Y | - | - | Y | 11.94 | - |
+| 1H | Demand | 0.58442-0.58442 | Mitigated | **3** | Y | - | Y | Y | 0.12 | Y |
+| 1H | Demand | 0.58421-0.58421 | Mitigated | **3** | Y | - | Y | Y | 0.49 | Y |
+| 4H | Demand | 0.56709-0.56728 | Fresh | **3** | - | - | - | Y | 12.29 | - |
+| 1H | Supply | 0.58442-0.58459 | Mitigated | **2** | Y | - | Y | - | 0.03 | Y |
+| 1H | Supply | 0.58493-0.58493 | Tested once | **2** | Y | Y | Y | - | 0.79 | Y |
+| 1H | Supply | 0.58575-0.58586 | Fresh | **2** | - | - | - | - | 2.35 | - |
+| 4H | Supply | 0.5771-0.57737 | Mitigated | **2** | Y | - | Y | - | 5.15 | - |
+| 1H | Demand | 0.58133-0.58146 | Tested x2 | **2** | Y | - | - | Y | 5.51 | - |
+| 4H | Demand | 0.576-0.57637 | Mitigated | **2** | Y | - | - | Y | 5.89 | - |
+| 1H | Supply | 0.58173-0.58258 | Mitigated | **1** | Y | - | - | - | 4.15 | - |
+| 4H | Supply | 0.57185-0.57185 | Mitigated | **0** | - | - | - | - | 8.97 | - |
 
 ## Open FVGs (price magnetically drawn to fill)
-- 4H bull FVG 0.57887-0.58272
-- 4H bull FVG 0.58211-0.58255
-- 4H bull FVG 0.58387-0.58415
-- 1H bull FVG 0.58123-0.58129
-- 1H bull FVG 0.58146-0.58211
-- 1H bull FVG 0.58211-0.58255
-- 1H bull FVG 0.58391-0.58415
-- 1H bull FVG 0.58418-0.58428
-- 15M bull FVG 0.58374-0.58415
-- 15M bull FVG 0.58418-0.58432
+- Daily bear FVG 0.58876-0.59199
+- Daily bull FVG 0.57071-0.57163
+- Daily bull FVG 0.57207-0.57592
+- Daily bull FVG 0.57893-0.58104
+- 4H bull FVG 0.57372-0.57376
+- 4H bull FVG 0.57405-0.57564
+- 4H bull FVG 0.5766-0.5786
+- 4H bull FVG 0.57991-0.58001
+- 4H bull FVG 0.58248-0.5836
+- 4H bear FVG 0.58462-0.58507
 
 ## CHECK - price approaching a fresh, high-scoring (>=4) zone now
 - tradeable zones (score>=4): 6 | aligned & fresh & approaching now: 0

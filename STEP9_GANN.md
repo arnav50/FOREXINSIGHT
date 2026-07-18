@@ -1,35 +1,35 @@
 # STEP 9 - Gann Theory: NZD/USD
-_class FOREX | bias **Bullish** | price 0.58428 | 1x1 unit 0.0001/bar (calibrated to primary swing)_
+_class FOREX | bias **Bullish** | price 0.58449 | 1x1 unit 0.00108/bar (calibrated to primary swing)_
 
-Major HIGH 0.59464 (2026-06-02) | Major LOW 0.5772 (2026-06-11)
+Major HIGH 0.60933 (2026-01-29) | Major LOW 0.55842 (2025-11-21)
 
 ## Gann Angles (1x1 = balance line)
-- from LOW: 1x1 0.58486 (price **below** -> bearish), 2x1 0.59252, 1x2 0.58103
-- from HIGH: 1x1 0.56954 (price **above**), 2x1 0.54445, 1x2 0.58209
-- nearest angle: **low 1x1 @ 0.58486** (on-angle: -)
+- from LOW: 1x1 0.74148 (price **below** -> bearish), 2x1 0.92454, 1x2 0.64995
+- from HIGH: 1x1 0.47718 (price **above**), 2x1 0.34503, 1x2 0.54325
+- nearest angle: **high 1x4 @ 0.57629** (on-angle: -)
 
 ## Gann Fan (from major low)
-- price resting nearest **1x1 @ 0.58486**; band 1x2 <-> 1x1
-- projection: break 1x1 @ 0.58486 -> projects 2x1 @ 0.59252
-- projection: break 1x2 @ 0.58103 -> projects 1x3 @ 0.57975
+- price resting nearest **1x4 @ 0.60418**; band none <-> 1x4
+- projection: break 1x4 @ 0.60418 -> projects 1x3 @ 0.61944
 
-## Square of 9 (key S/R around 0.58428)
-- cardinal 90deg: R 1.5987 / S 0.0699
-- cardinal 180deg: R 3.1131 / S None
-- cardinal 270deg: R 5.1274 / S None
-- cardinal 360deg: R 7.6418 / S None
-- ordinal 45deg: R 1.029 / S 0.2646
-- ordinal 135deg: R 2.2934 / S 0.0002
-- ordinal 225deg: R 4.0577 / S None
-- ordinal 315deg: R 6.3221 / S None
-- nearest Sq9 level 0.2646 (on-level: -)
+## Square of 9 (key S/R around 0.58449)
+- cardinal 90deg: R 1.599 / S 0.07
+- cardinal 180deg: R 3.1135 / S None
+- cardinal 270deg: R 5.128 / S None
+- cardinal 360deg: R 7.6426 / S None
+- ordinal 45deg: R 1.0292 / S 0.2647
+- ordinal 135deg: R 2.2938 / S 0.0002
+- ordinal 225deg: R 4.0583 / S None
+- ordinal 315deg: R 6.3228 / S None
+- nearest Sq9 level 0.2647 (on-level: -)
 
 ## Square of 9 — Time = Price (date squares price)
-- from major high: 14d (∠313.5° vs price ∠137.6°) not squared · next square date 2026-06-25 (in 9d)
-- from major low: 5d (∠42.5° vs price ∠137.6°) not squared · next square date 2026-06-19 (in 3d)
+- from major high: 170d (∠186.9° vs price ∠137.6°) not squared · next square date 2026-09-04 (in 48d)
+- from major low: 239d (∠262.7° vs price ∠137.6°) not squared · next square date 2026-08-29 (in 42d)
 
 ## Time Cycles (calendar days from major pivots)
 - no cycle turn within +/-3d of now
+- upcoming (<=14d): 180d/major high in 10d (2026-07-28)
 
 ## Seasonal
 - Equity/FX: no strong commodity seasonal; mind 'sell in May' / year-end effects

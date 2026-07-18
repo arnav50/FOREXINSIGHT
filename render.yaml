@@ -6,10 +6,17 @@ services:
     runtime: python
     plan: free            # free tier: 512 MB RAM, spins down when idle. Bump to "starter" for reliability.
     buildCommand: pip install -r requirements.txt
-    # --no-open: never launch a browser on the server.
-    # --no-reanalyze: on the free tier the full pandas re-scan can OOM/timeout;
-    #   drop this flag (or move to a paid plan) once you want the background re-analysis loop.
-    startCommand: python live_server.py --no-open --no-reanalyze
+    # live_server serves the dashboard over HTTP AND streams prices over WebSocket on $PORT.
+    # --no-open      : never launch a browser on the server.
+    # --min-interval : floor between full re-analysis cycles. 300s (5 min) keeps the free
+    #                  tier's 512 MB from OOMing on back-to-back pandas scans and avoids
+    #                  Yahoo rate-limiting. Each scan runs as a short-lived subprocess that
+    #                  exits and frees its memory, so the long-lived server stays lean.
+    #                  Lower it (e.g. --min-interval 30) on a paid plan for fresher gates.
+    startCommand: python live_server.py --no-open --min-interval 300
+    healthCheckPath: /healthz   # live_server answers this with 200 (see process_request)
     envVars:
       - key: PYTHON_VERSION
         value: "3.10.14"
+      - key: PYTHONUNBUFFERED   # stream [live] log lines to Render immediately (no stdout buffering)
+        value: "1"

@@ -1,0 +1,68 @@
+{
+  "input": "EURUSD",
+  "resolved": {
+    "cls": "FOREX",
+    "yahoo": "EURUSD=X",
+    "pretty": "EUR/USD",
+    "base": "EUR",
+    "quote": "USD"
+  },
+  "asof_utc": "2026-07-18 05:52",
+  "session": {
+    "label": "Asian",
+    "active": [
+      "Asian"
+    ]
+  },
+  "calendar_status": "cache 8m old",
+  "calendar_48h": [],
+  "correlation": [
+    {
+      "ticker": "DX-Y.NYB",
+      "expected": "inverse",
+      "corr30d": -0.89,
+      "verdict": "CONFIRM"
+    },
+    {
+      "ticker": "^GSPC",
+      "expected": "positive",
+      "corr30d": 0.46,
+      "verdict": "CONFIRM"
+    },
+    {
+      "ticker": "GC=F",
+      "expected": "positive",
+      "corr30d": 0.24,
+      "verdict": "NEUTRAL"
+    }
+  ],
+  "regime": {
+    "regime": "TRANSITIONAL",
+    "adx14": 24.9,
+    "atr_pct": 0.51,
+    "atr_pct_median": 0.61,
+    "bbw_pct": 1.08
+  },
+  "double_check": {
+    "pip_definition": "1 pip = 0.0001 USD",
+    "pip_value_by_lot": {
+      "standard(100k)": 10.0,
+      "mini(10k)": 1.0,
+      "micro(1k)": 0.1,
+      "nano(100)": 0.01
+    },
+    "lot_sizes": "standard=100k, mini=10k, micro=1k, nano=100 units",
+    "spread": "~2.6 pip last-bar range (PROXY, not true spread)",
+    "yahoo_currency": "USD"
+  },
+  "checks": {
+    "1_asset_class": true,
+    "2_session": true,
+    "3_calendar": true,
+    "4_correlation": true,
+    "5_regime": true,
+    "dc_double_check": true
+  },
+  "gate_cleared": true,
+  "high_impact_news_48h": false
+}
