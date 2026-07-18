@@ -1,4 +1,8 @@
 requests>=2.31
 pandas>=2.0
 numpy>=1.24
-websockets>=12.0
+# live_server.py uses the new asyncio server API (websockets.serve with
+# process_request(connection, request) -> http11.Response). That API is only the
+# default on websockets >= 15; on older releases websockets.serve is the legacy
+# server and the HTTP/health handler silently stops working (returns 426).
+websockets>=15.0,<17
